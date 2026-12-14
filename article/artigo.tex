@@ -1,0 +1,217 @@
+% Artigo final de Fundamentos de Autômatos Celulares (BSI-UFRPE, 2026.2)
+% Estilo inspirado no modelo do Scientific Reports (Nature Portfolio):
+% texto sem serifa, resumo destacado, seções Introdução, Resultados,
+% Discussão e Métodos, citações numeradas sobrescritas.
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage[scaled=0.95]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[helvet]{sfmath}
+\usepackage{icomma}
+\usepackage{amsmath}
+\usepackage[a4paper,top=2cm,bottom=2.2cm,left=2cm,right=2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{makecell}
+\usepackage[table]{xcolor}
+\usepackage[font=small,labelfont=bf,labelsep=period,justification=justified,singlelinecheck=false]{caption}
+\usepackage[super,sort&compress,comma]{natbib}
+\usepackage{titlesec}
+\usepackage{tcolorbox}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue!60!black]{hyperref}
+
+\graphicspath{{../figures/}{../forest-fire-ca/figures/}}
+
+\definecolor{caixa}{gray}{0.93}
+\titleformat{\section}{\large\bfseries}{}{0pt}{}
+\titleformat{\subsection}{\normalsize\bfseries}{}{0pt}{}
+\titlespacing*{\section}{0pt}{10pt}{4pt}
+\titlespacing*{\subsection}{0pt}{8pt}{2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\renewcommand{\bibname}{Referências}
+\renewcommand{\refname}{Referências}
+\setlength{\bibsep}{1pt}
+\captionsetup[table]{position=top}
+\pagestyle{plain}
+
+\begin{document}
+
+{\LARGE\bfseries Apagar focos não reduz a área queimada: supressão de incêndios num autômato celular de Drossel e Schwabl\par}
+\vspace{8pt}
+{\large Kevin Vinícius Ferreira de Lima\textsuperscript{1}\par}
+\vspace{4pt}
+{\small \textsuperscript{1}Bacharelado em Sistemas de Informação, Universidade Federal Rural de Pernambuco (UFRPE), Recife, Brasil. Trabalho final da disciplina Fundamentos de Autômatos Celulares, 2026.2. Docente: Prof. Jones Albuquerque.\par}
+\vspace{8pt}
+
+\begin{tcolorbox}[colback=caixa,colframe=caixa,arc=0pt,boxrule=0pt,left=8pt,right=8pt,top=6pt,bottom=6pt]
+\small
+Autômatos celulares permitem estudar, com regras locais simples, fenômenos que só aparecem em larga escala. Este trabalho apresenta a segunda versão de um simulador do modelo de incêndio florestal de Drossel e Schwabl, escrito em Python e vetorizado com NumPy. Ele roda de 56 a 127 vezes mais rápido que a versão em laço de fevereiro de 2026 e dá exatamente o mesmo resultado. O código acrescenta bordas periódicas, vizinhança de Moore, um modo de queima instantânea que mede o tamanho de cada incêndio e um parâmetro de supressão de focos. Com ele, mostramos que a floresta chega a um equilíbrio dinâmico, que a frequência dos incêndios cai como uma lei de potência de expoente entre 1,09 e 1,21, compatível com a literatura, e que a área queimada é fractal, com dimensão 1,78 (vizinhança de von Neumann) e 1,83 (Moore). Por fim, usamos o modelo para testar uma política de combate ao fogo: apagar 90\% dos focos reduz em 9 vezes o número de incêndios, mas deixa o 1\% maior 2,4 vezes maior e quase não muda a área queimada, que fica presa ao ritmo de crescimento da floresta. Código, dados e prompts: \url{https://github.com/kevindelima4/forest-fire-ca}.
+\end{tcolorbox}
+
+\section*{Introdução}
+
+Um autômato celular é uma grade de células em que cada célula muda de estado olhando apenas para os vizinhos, segundo uma regra fixa aplicada a todas ao mesmo tempo\cite{vonneumann1966,wolfram2002,schiff2008}. O interesse desses modelos está no contraste entre a regra local, que cabe numa linha, e o comportamento global, que pode ser rico e difícil de prever.
+
+Bak, Tang e Wiesenfeld propuseram que muitos sistemas naturais chegam sozinhos a um estado crítico, sem que nenhum parâmetro precise ser ajustado: é a criticalidade auto-organizada\cite{bak1987}. Nesse estado, os eventos não têm tamanho típico e se distribuem em lei de potência, com muitos eventos pequenos e poucos enormes. Drossel e Schwabl mostraram que um autômato de incêndio florestal com quatro regras (o fogo se apaga, se espalha para árvores vizinhas, árvores nascem com probabilidade $p$ e raios caem com probabilidade $f$) tem esse comportamento quando $f \ll p$\cite{drossel1992}. A teoria e as simulações desse modelo foram revistas por Clar, Drossel e Schwabl\cite{clar1996}.
+
+O modelo não é só um exercício. Malamud, Morein e Turcotte mostraram que incêndios reais, em vários conjuntos de dados, seguem uma distribuição de frequência por área em lei de potência ao longo de muitas ordens de grandeza, como o modelo, e propuseram usar a frequência dos incêndios pequenos e médios para estimar o risco dos grandes\cite{malamud1998}. Isso torna o modelo uma ferramenta barata para discutir manejo de fogo. Uma pergunta clássica do manejo é se apagar os focos assim que aparecem protege a floresta ou apenas acumula combustível para incêndios maiores depois.
+
+Em fevereiro de 2026, implementamos o modelo com um laço célula por célula numa grade de $100 \times 100$ e observamos o equilíbrio entre crescimento e queima\cite{lima2026}. A versão daquele trabalho era lenta e não media o tamanho dos incêndios, então não dava para testar a pergunta acima. Este trabalho acrescenta três coisas: (i) um simulador vetorizado, verificado contra a versão antiga e reprodutível; (ii) a reprodução dos resultados conhecidos do modelo, a lei de potência dos tamanhos e a geometria fractal da área queimada; e (iii) um experimento de supressão de focos com duas políticas, cuja conclusão é explicada por um balanço simples entre o que cresce e o que queima.
+
+\section*{Resultados}
+
+\subsection*{Um simulador rápido e igual ao anterior}
+
+O passo do autômato agora é calculado para a grade inteira de uma vez, com operações de vetor do NumPy\cite{harris2020} (Métodos). Numa grade de $100 \times 100$, um passo caiu de 0,011\,s para 0,0002\,s (56 vezes mais rápido); em $200 \times 200$ e $400 \times 400$ o ganho foi de 127 e 124 vezes. Com os mesmos números aleatórios, a versão nova produz exatamente a mesma grade que a versão em laço em 40 passos seguidos, o que é conferido por um teste automático. Isso permitiu usar grades de $512 \times 512$ e registrar centenas de milhares de incêndios. A Figura~\ref{fig:inst} mostra a evolução típica: a partir de 60\% de árvores sorteadas ao acaso, a grade se organiza em manchas de floresta separadas por clareiras abertas por incêndios recentes, com frentes de fogo nas bordas dessas manchas.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig1_instantaneos.png}
+\caption{\textbf{Evolução do autômato passo a passo.} Grade de $200 \times 200$ com bordas periódicas, $p = 0{,}05$ e $f = 0{,}0005$ ($f/p = 1/100$), a partir de 60\% de árvores. Bege: vazia; verde: árvore; vermelho: em chamas.}
+\label{fig:inst}
+\end{figure}
+
+\subsection*{A floresta chega a um equilíbrio dinâmico}
+
+De qualquer ponto de partida, a densidade de árvores se estabiliza em menos de 500 passos e passa a oscilar em torno de uma média que depende só da razão $f/p$ (Fig.~\ref{fig:eq}). Quanto mais raro o raio, mais densa fica a floresta: no autômato passo a passo, a densidade média vai de 0,333 com $f/p = 1/10$ a 0,432 com $f/p = 1/10000$. As cinco sementes aleatórias concordam até a terceira casa decimal (desvio entre sementes de no máximo 0,004). No modo de queima instantânea, que é a versão estudada pela teoria (Métodos), a densidade fica sempre abaixo da do modo passo a passo e sobe de 0,306 a 0,415, aproximando-se da densidade crítica $\rho_c \approx 0{,}41$ relatada por Clar e colegas\cite{clar1996}. Com $f/p = 1/10000$ nesse modo, a densidade oscila muito ao longo do tempo (desvio de 0,19), porque um único incêndio chega a queimar boa parte da grade de $256 \times 256$: é um efeito do tamanho finito da grade.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig2_equilibrio.png}
+\caption{\textbf{Equilíbrio dinâmico.} \textbf{a}, densidade de árvores ao longo do tempo no autômato passo a passo (grade de $256 \times 256$, semente 0); a linha tracejada marca o fim do período descartado. \textbf{b}, densidade média depois do passo 500, para os dois modos, com 5 sementes por ponto; as barras de erro são o desvio entre sementes.}
+\label{fig:eq}
+\end{figure}
+
+\subsection*{Os incêndios seguem uma lei de potência}
+
+No modo de queima instantânea, cada raio queima o aglomerado inteiro de árvores que atinge, e o número de árvores queimadas é o tamanho $s$ do incêndio. Em grades de $512 \times 512$, registramos 303.824, 78.154 e 19.677 incêndios para $f/p = 1/250$, $1/1000$ e $1/4000$. A probabilidade de um incêndio ter tamanho $s$ cai como $P(s) \sim s^{-\tau}$ por cerca de três ordens de grandeza (Fig.~\ref{fig:tam}), com $\tau = 1{,}09 \pm 0{,}01$, $1{,}16 \pm 0{,}01$ e $1{,}21 \pm 0{,}01$, respectivamente (ajuste entre 10 e 1.000 árvores). Esses valores são compatíveis com a literatura: Clar e colegas relatam que o número de aglomerados de tamanho $s$ cai com expoente $\tau_c \approx 2{,}15$\cite{clar1996}, e como o raio cai numa árvore sorteada, um aglomerado é atingido com chance proporcional ao seu tamanho, de modo que os incêndios devem cair com expoente $\tau_c - 1 \approx 1{,}15$. O expoente medido sobe um pouco quando $f/p$ diminui, e o valor para $f/p = 1/1000$ (1,16) é o mais próximo do esperado. O ponto em que a curva despenca também cresce quando o raio fica mais raro: o maior incêndio passa de 19.119 para 62.562 e 151.752 árvores, porque raios raros deixam acumular mais combustível. O último valor já é 58\% da grade, então a grade limita os maiores incêndios.
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[c]{0.5\textwidth}
+\includegraphics[width=\textwidth]{fig3_tamanhos.png}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.46\textwidth}
+\caption{\textbf{Distribuição dos tamanhos dos incêndios.} Modo de queima instantânea, grade de $512 \times 512$, $p = 0{,}05$, 15.000 passos registrados por razão $f/p$. Histograma com caixas logarítmicas (8 por década). O expoente $\tau$ foi ajustado por mínimos quadrados em escala log-log entre $s = 10$ e $s = 1.000$; a reta tracejada mostra o ajuste para $f/p = 1/4000$.}
+\label{fig:tam}
+\end{minipage}
+\end{figure}
+
+\subsection*{A área queimada é fractal}
+
+A cicatriz de um grande incêndio não é uma mancha cheia nem uma linha (Fig.~\ref{fig:frac}a,b). Pela contagem de caixas, que mede quantas caixas de lado $\varepsilon$ são necessárias para cobrir a área queimada, $N(\varepsilon) \sim \varepsilon^{-D}$, os 10 maiores incêndios de cada rodada têm dimensão $D = 1{,}78 \pm 0{,}02$ com a vizinhança de von Neumann e $D = 1{,}83 \pm 0{,}02$ com a de Moore (Fig.~\ref{fig:frac}c), sempre entre 1 e 2. Com Moore, o fogo também passa pela diagonal, e a floresta de equilíbrio fica muito mais rala (densidade de 0,249 contra 0,382), mas as cicatrizes ficam um pouco mais compactas. Clar e colegas relatam dimensão próxima de 1,96 para os aglomerados no limite crítico\cite{clar1996}; a diferença para os nossos valores vem provavelmente de usarmos $p = 0{,}05$, longe do limite $p \to 0$ da teoria, e de a faixa de escalas medida ser curta (caixas de 2 a 64 células).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig4_fractal.png}
+\caption{\textbf{Geometria da área queimada.} \textbf{a}, \textbf{b}, maior cicatriz de incêndio com vizinhança de von Neumann e de Moore (grade de $512 \times 512$, $f/p = 1/1000$). \textbf{c}, número de caixas ocupadas contra o lado da caixa para essas duas cicatrizes; $D$ é a média e o desvio dos 10 maiores incêndios de cada rodada, ajustados entre $\varepsilon = 2$ e $\varepsilon = 64$.}
+\label{fig:frac}
+\end{figure}
+
+\subsection*{Apagar focos troca muitos incêndios pequenos por poucos enormes}
+
+Introduzimos uma taxa de supressão $q$: cada foco é apagado com probabilidade $q$ antes de se espalhar. Testamos duas políticas numa grade de $256 \times 256$ com $f/p = 1/1000$: apagar qualquer foco, e apagar só focos que atingiriam até 100 árvores, deixando os grandes escaparem (Tabela~\ref{tab:sup} e Fig.~\ref{fig:sup}).
+
+\begin{table}[t]
+\centering
+\small
+\caption{\textbf{Efeito da supressão de focos.} Média de 3 sementes, 8.000 passos registrados, grade de $256 \times 256$, $f/p = 1/1000$. Incêndio grande: mais de 5\% da grade. A tabela completa, com $q = 0{,}25$ e $0{,}75$ e os desvios, está em \texttt{results/e4\_supressao.csv}.}
+\label{tab:sup}
+\begin{tabular}{llcccccc}
+\toprule
+Política & $q$ & Densidade & \makecell{Incêndios\\por 1.000 passos} & \makecell{Grandes por\\1.000 passos} & \makecell{Média do\\1\% maior} & \makecell{Área queimada\\por passo} \\
+\midrule
+qualquer foco & 0 & 0,383 & 1.293 & 179 & 22.502 & 2.023 \\
+qualquer foco & 0,5 & 0,387 & 656 & 127 & 34.270 & 2.009 \\
+qualquer foco & 0,9 & 0,417 & 141 & 50 & 54.782 & 1.911 \\
+\midrule
+só até 100 árvores & 0 & 0,383 & 1.296 & 177 & 22.941 & 2.022 \\
+só até 100 árvores & 0,5 & 0,383 & 906 & 179 & 24.105 & 2.023 \\
+só até 100 árvores & 0,9 & 0,382 & 596 & 178 & 25.051 & 2.025 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Apagar qualquer foco funciona à primeira vista: com $q = 0{,}9$ há 9 vezes menos incêndios (de 1.293 para 141 a cada 1.000 passos) e menos incêndios grandes (de 179 para 50). Mas a floresta fica mais densa (de 0,383 para 0,417) e o 1\% maior dos incêndios fica 2,4 vezes maior, de 22.502 para 54.782 árvores. A área queimada por passo cai só 5,5\%, de 2.023 para 1.911 árvores. No modo de queima instantânea, apagar um raio é o mesmo que ele não ter caído, então essa política equivale a trocar $f$ por $f(1-q)$; a simulação confirma isso, pois a densidade com $q = 0{,}9$ (0,417) é a mesma da Fig.~\ref{fig:eq}b para $f/p = 1/10000$ (0,415).
+
+Apagar só os focos pequenos reduz o número de incêndios em 54\% com $q = 0{,}9$, mas não muda o número de incêndios grandes (de 177 para 178 a cada 1.000 passos) nem a área queimada, e o 1\% maior cresce 9\%. Os incêndios apagados queimariam pouca área de qualquer forma.
+
+Os dois resultados têm a mesma explicação. Em regime estacionário, toda árvore que nasce acaba queimando, então a área queimada por passo é igual ao número de árvores que nascem por passo, $p\,(1-\rho)\,N^2$, em que $\rho$ é a densidade e $N^2$ o número de células. Com $\rho = 0{,}3827$, a conta dá 2.023 árvores por passo, e com $\rho = 0{,}4167$ dá 1.911, exatamente o que a simulação mede. A supressão não tira combustível da floresta: só muda quando e de que tamanho ele queima. O único efeito dela sobre a área queimada é deixar a floresta mais densa, o que deixa menos espaço vazio para árvores novas.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig5_supressao.png}
+\caption{\textbf{Política de supressão de focos.} \textbf{a}, densidade média de árvores; \textbf{b}, incêndios que queimam mais de 5\% da grade, a cada 1.000 passos; \textbf{c}, tamanho médio do 1\% maior dos incêndios, em função da taxa de supressão $q$, para as duas políticas. Média de 3 sementes; as barras de erro são o desvio entre sementes.}
+\label{fig:sup}
+\end{figure}
+
+\section*{Discussão}
+
+O código serve para estudar, de forma rápida e reprodutível, como um sistema de regras locais simples gera incêndios sem tamanho típico, e para testar políticas de combate ao fogo sem custo. Ele reproduz os resultados conhecidos do modelo, o que dá confiança nas respostas a perguntas novas. A resposta à pergunta deste trabalho é que, no modelo, apagar focos não reduz a área queimada no longo prazo. Apagar todos os focos troca muitos incêndios pequenos por poucos incêndios muito maiores, que são justamente os mais perigosos; apagar só os pequenos quase não muda nada. O balanço entre crescimento e queima mostra por quê: enquanto a floresta crescer no mesmo ritmo, a mesma quantidade de árvores vai queimar. Para reduzir a área queimada no modelo seria preciso tirar combustível sem incêndio, o que sugere testar, numa próxima versão, aceiros ou queimas controladas.
+
+O modelo tem limites claros. Não há vento, relevo, umidade, tipos de vegetação nem tempo de queima, e a supressão foi modelada como uma chance fixa por foco, sem recursos limitados de combate. Usamos $p = 0{,}05$, longe do limite $p \to 0$ da teoria, e a grade de $512 \times 512$ limita os maiores incêndios quando $f/p$ é muito pequeno. Por isso, os números servem para comparar políticas dentro do modelo e não para prever incêndios reais. Mesmo assim, a conclusão qualitativa concorda com a ideia de que a distribuição dos incêndios pequenos informa o risco dos grandes\cite{malamud1998}: uma política que elimina os pequenos sem tirar combustível só desloca o risco para o fim da distribuição.
+
+\section*{Métodos}
+
+\textbf{Modelo.} A grade tem $N \times N$ células com três estados: vazia (0), árvore (1) e em chamas (2). As bordas são periódicas (a grade é um toroide), com opção de bordas fixas, e a vizinhança é a de von Neumann (4 vizinhos) ou a de Moore (8 vizinhos). Todas as simulações usam $p = 0{,}05$.
+
+\textbf{Autômato passo a passo.} As quatro regras originais\cite{drossel1992} são aplicadas a todas as células ao mesmo tempo: (1) célula em chamas vira vazia; (2) árvore com algum vizinho em chamas pega fogo; (3) célula vazia vira árvore com probabilidade $p$; (4) árvore sem vizinho em chamas pega fogo com probabilidade $f$. Os vizinhos em chamas de todas as células são obtidos deslocando a grade inteira com \texttt{np.roll}, um deslocamento por vizinho, sem laço por célula; com bordas fixas, a grade é estendida por uma moldura vazia. A versão em laço, reconstruída a partir da descrição do trabalho anterior\cite{lima2026}, é mantida no repositório só para o teste de igualdade e a medição de velocidade (3 repetições em laço contra 50 vetorizadas, bordas fixas).
+
+\textbf{Queima instantânea.} No limite $f \ll p$ estudado pela teoria\cite{drossel1992,clar1996}, um incêndio acaba muito antes de nascer uma árvore nova. Nesse modo, cada passo faz: árvores nascem com probabilidade $p$ em cada célula vazia; raios caem com probabilidade $f$ em cada árvore; cada aglomerado de árvores conectado atingido por um raio queima inteiro. Os aglomerados são rotulados com \texttt{scipy.ndimage.label}\cite{virtanen2020}, e os que se tocam através das bordas são unidos com uma busca de componentes conexas. O tamanho do incêndio é o número de árvores do aglomerado; dois raios no mesmo aglomerado contam como um incêndio.
+
+\textbf{Supressão.} Cada raio é apagado com probabilidade $q$ antes de se espalhar. Na política ``só focos pequenos'', o raio só pode ser apagado se o aglomerado atingido tiver até 100 árvores. Incêndio grande é o que queima mais de 5\% da grade (3.277 árvores); o 1\% maior são os incêndios acima do percentil 99.
+
+\textbf{Experimentos.} E1 (Fig.~\ref{fig:eq}): grade de $256 \times 256$, 60\% de árvores no início, $f/p \in \{1/10, 1/100, 1/1000, 1/10000\}$, 5 sementes, 3.000 passos, média a partir do passo 500. E2 (Fig.~\ref{fig:tam}): $512 \times 512$, 2.000 passos descartados e 15.000 registrados; histograma com 8 caixas logarítmicas por década e expoente pela inclinação de uma reta ajustada por mínimos quadrados em escala log-log, com erro padrão da covariância do ajuste. E3 (Fig.~\ref{fig:frac}): $512 \times 512$, $f/p = 1/1000$, 2.000 passos descartados e 8.000 registrados, guardando a cicatriz dos 10 maiores incêndios; a dimensão é a inclinação de $\log N(\varepsilon)$ contra $\log(1/\varepsilon)$ para caixas de 2 a 64 células\cite{mandelbrot1982}. E4 (Tabela~\ref{tab:sup}, Fig.~\ref{fig:sup}): $256 \times 256$, $f/p = 1/1000$, $q \in \{0;\ 0{,}25;\ 0{,}5;\ 0{,}75;\ 0{,}9\}$, 3 sementes, 1.000 passos descartados e 8.000 registrados. E2 a E4 começam com 40\% de árvores e usam o modo de queima instantânea.
+
+\textbf{Reprodutibilidade.} Todas as sementes aleatórias são fixas, de modo que rodar de novo gera os mesmos números e as mesmas figuras. O comando \texttt{python run\_all.py} roda os testes, a medição de velocidade e os quatro experimentos, e gera as tabelas em \texttt{results/} e as figuras em \texttt{figures/} (cerca de 7 minutos em 4 núcleos). O código usa Python 3, NumPy\cite{harris2020}, SciPy\cite{virtanen2020} e Matplotlib.
+
+\section*{Disponibilidade de código e dados}
+
+Código-fonte, testes, resultados, figuras e este artigo estão em \url{https://github.com/kevindelima4/forest-fire-ca}. O código e este texto foram escritos com a ajuda do assistente de IA Claude, da Anthropic; os prompts usados estão no arquivo \texttt{PROMPTS.md} do repositório.
+
+\begin{thebibliography}{99}
+\small
+
+\bibitem{vonneumann1966}
+von Neumann, J. \textit{Theory of Self-Reproducing Automata} (University of Illinois Press, 1966).
+
+\bibitem{wolfram2002}
+Wolfram, S. \textit{A New Kind of Science} (Wolfram Media, 2002).
+
+\bibitem{schiff2008}
+Schiff, J. L. \textit{Cellular Automata: A Discrete View of the World} (Wiley, 2008).
+
+\bibitem{bak1987}
+Bak, P., Tang, C. \& Wiesenfeld, K. Self-organized criticality: an explanation of the $1/f$ noise. \textit{Phys. Rev. Lett.} \textbf{59}, 381--384 (1987).
+
+\bibitem{drossel1992}
+Drossel, B. \& Schwabl, F. Self-organized critical forest-fire model. \textit{Phys. Rev. Lett.} \textbf{69}, 1629--1632 (1992).
+
+\bibitem{clar1996}
+Clar, S., Drossel, B. \& Schwabl, F. Forest fires and other examples of self-organized criticality. \textit{J. Phys.: Condens. Matter} \textbf{8}, 6803--6824 (1996).
+
+\bibitem{malamud1998}
+Malamud, B. D., Morein, G. \& Turcotte, D. L. Forest fires: an example of self-organized critical behavior. \textit{Science} \textbf{281}, 1840--1842 (1998).
+
+\bibitem{lima2026}
+Lima, K. V. F. Simulação de incêndio florestal com autômato celular: implementação e análise do modelo de Drossel e Schwabl. Trabalho da disciplina Autômatos Celulares, UFRPE (2026). \url{https://github.com/kevindelima4/forest-fire-simulation-ca}.
+
+\bibitem{harris2020}
+Harris, C. R. \textit{et al.} Array programming with NumPy. \textit{Nature} \textbf{585}, 357--362 (2020).
+
+\bibitem{virtanen2020}
+Virtanen, P. \textit{et al.} SciPy 1.0: fundamental algorithms for scientific computing in Python. \textit{Nat. Methods} \textbf{17}, 261--272 (2020).
+
+\bibitem{mandelbrot1982}
+Mandelbrot, B. B. \textit{The Fractal Geometry of Nature} (W. H. Freeman, 1982).
+
+\end{thebibliography}
+
+\end{document}

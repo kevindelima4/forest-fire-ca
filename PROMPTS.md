@@ -40,4 +40,19 @@ A parte do plano que descreve o código (seção "Plano do código") pedia:
 - No E4 foram rodadas duas políticas: apagar qualquer foco e apagar só focos de até 100
   árvores.
 
-<!-- Acrescente aqui qualquer outro prompt que você usar ao escrever o texto do artigo. -->
+## 4. Prompt do artigo
+
+O texto do artigo (`article/artigo.tex` e `article/artigo.pdf`) também foi redigido com a
+ajuda do assistente, a partir dos números em `RESULTADOS.md` e `results/`, do esboço do
+plano do artigo (seção "Esboço do artigo") e do artigo de fevereiro de 2026. A mensagem
+do aluno, depois de o assistente listar o que faltava para a entrega final, foi:
+
+> Escreve o artigo
+
+O assistente seguiu as regras da entrega dadas pelo professor: formato científico no
+modelo Scientific Reports ou Science, de 2 a 6 páginas, explicando por que o código é
+relevante e para que serve, com o link do GitHub no texto. As referências foram
+conferidas em fontes públicas, e cada número do texto foi conferido com os arquivos de
+`results/`.
+
+<!-- Acrescente aqui qualquer outro prompt que você usar ao revisar o artigo. -->
