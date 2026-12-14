@@ -1,0 +1,4 @@
+f_sobre_p,incendios,densidade_media,maior_incendio,expoente_tau,erro_padrao
+1/250,303824,0.3721,19119,1.089,0.010
+1/1000,78154,0.3823,62562,1.155,0.011
+1/4000,19677,0.3878,151752,1.209,0.013

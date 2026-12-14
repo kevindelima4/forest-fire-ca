@@ -1,0 +1,9 @@
+modo,f_sobre_p,densidade_media,desvio_entre_sementes,desvio_temporal_medio
+passo,1/10,0.3331,0.0002,0.0045
+passo,1/100,0.4034,0.0004,0.0081
+passo,1/1000,0.4281,0.0006,0.0090
+passo,1/10000,0.4323,0.0008,0.0100
+instantaneo,1/10,0.3060,0.0001,0.0065
+instantaneo,1/100,0.3611,0.0002,0.0216
+instantaneo,1/1000,0.3824,0.0006,0.0719
+instantaneo,1/10000,0.4153,0.0043,0.1936
